@@ -784,7 +784,7 @@ class Selector:
                     )
                 return typing.cast("SelectorList[Self]", self.selectorlist_cls([]))
         else:
-            root = self._get_root(self._text or "", type_="html")
+            root = self._get_root(self.root or "", type_="html")
 
         nsp = dict(self.namespaces)
         if namespaces is not None:

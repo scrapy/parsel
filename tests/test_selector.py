@@ -1142,6 +1142,24 @@ class TestSelector:
         selector = self.sscls(root='{"a": "b"}', type=type_)
         assert selector.type == type_
 
+    @pytest.mark.parametrize("source", ["text", "root", "bytes", "bytearray"])
+    @pytest.mark.parametrize("encoding", ["utf-8", "utf-16", "iso-8859-1"])
+    def test_text_selector_html_queries(self, source: str, encoding: str) -> None:
+        text = "<p>café</p>"
+        kwargs: dict[str, Any]
+        if source in {"text", "root"}:
+            kwargs = {source: text}
+        else:
+            body = text.encode(encoding)
+            kwargs = {
+                "body": bytearray(body) if source == "bytearray" else body,
+                "encoding": encoding,
+            }
+        selector = self.sscls(type="text", **kwargs)
+        assert selector.get() == text
+        assert selector.xpath("//p/text()").getall() == ["café"]
+        assert selector.css("p::text").getall() == ["café"]
+
     def test_json_like_text_result_keeps_type(self) -> None:
         selector = self.sscls(text='<span>{"a": 1}</span>').css("span::text")[0]
         assert selector.type == "html"
