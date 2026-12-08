@@ -55,6 +55,12 @@ Source = "https://github.com/scrapy/parsel"
 Tracker = "https://github.com/scrapy/parsel/issues"
 "Release notes" = "https://parsel.readthedocs.io/en/latest/history.html"
 
+[dependency-groups]
+docs = [
+    "sphinx-notfound-page",
+    "sphinx-rtd-theme",
+]
+
 [tool.hatch.version]
 path = "parsel/__init__.py"
 
