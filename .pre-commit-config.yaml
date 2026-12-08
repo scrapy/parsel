@@ -31,6 +31,6 @@ repos:
     - id: zizmor
       args: [--no-progress, --fix]
 - repo: https://github.com/scrapy/sphinx-scrapy
-  rev: 0.13.0
+  rev: 0.15.0
   hooks:
     - id: sphinx-scrapy
