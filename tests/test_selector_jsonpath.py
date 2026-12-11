@@ -2,15 +2,12 @@ from __future__ import annotations
 
 import builtins
 import importlib.util
-from typing import TYPE_CHECKING, Any, cast
+from typing import Any
 
 import pytest
 
 from parsel import Selector
 from parsel.selector import JSONPathError, _compile_jsonpath, _jsonpath_backend
-
-if TYPE_CHECKING:
-    from collections.abc import Sequence
 
 
 class TestJSONPath:
@@ -41,7 +38,7 @@ class TestJSONPath:
             "A",
             "B",
         ]
-        assert cast("int", sel.xpath("//div/content").jsonpath("$.total").get()) == 2
+        assert sel.xpath("//div/content").jsonpath("$.total").get() == 2
 
     def test_jsonpath_with_re(self) -> None:
         sel = Selector(text='{"user": [{"name": "A", "age": 18}]}')
@@ -75,7 +72,7 @@ class TestJSONPath:
     def test_descendants(self) -> None:
         """Recursive descent has no JMESPath equivalent."""
         sel = Selector(text='{"a": {"price": 1, "b": {"price": 2, "c": {"price": 3}}}}')
-        assert cast("Sequence[int]", sel.jsonpath("$..price").getall()) == [1, 2, 3]
+        assert sel.jsonpath("$..price").getall() == [1, 2, 3]
 
     def test_filter(self) -> None:
         sel = Selector(
@@ -113,9 +110,7 @@ class TestJSONPath:
 
     def test_selector_list(self) -> None:
         sel = Selector(text='[{"a": [1, 2]}, {"a": [3]}]')
-        assert cast(
-            "Sequence[int]", sel.jsonpath("$[*]").jsonpath("$.a[*]").getall()
-        ) == [
+        assert sel.jsonpath("$[*]").jsonpath("$.a[*]").getall() == [
             1,
             2,
             3,

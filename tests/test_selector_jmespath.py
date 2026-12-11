@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import Any, cast
+from typing import Any
 
 import pytest
 
@@ -43,7 +43,7 @@ class TestJMESPath:
         )
         assert sel.jmespath("html").xpath("//div/a/text()").getall() == ["a", "b", "d"]
         assert sel.jmespath("html").css("div > b").getall() == ["<b>f</b>"]
-        assert cast("int", sel.jmespath("content").jmespath("name.age").get()) == 18
+        assert sel.jmespath("content").jmespath("name.age").get() == 18
 
     def test_html_has_json(self) -> None:
         html_text = """
@@ -88,7 +88,7 @@ class TestJMESPath:
             "C",
             "D",
         ]
-        assert cast("int", sel.xpath("//div/content").jmespath("total").get()) == 4
+        assert sel.xpath("//div/content").jmespath("total").get() == 4
 
     def test_html_without_json(self) -> None:
         sel = Selector(text="<div><content>not json</content><empty/></div>")

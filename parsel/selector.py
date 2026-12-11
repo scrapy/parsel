@@ -33,6 +33,7 @@ if TYPE_CHECKING:
 
 
 _SelectorType = TypeVar("_SelectorType", bound="Selector")
+_T = TypeVar("_T")
 _ParserType: TypeAlias = etree.XMLParser | etree.HTMLParser
 # simplified _OutputMethodArg from types-lxml
 _TostringMethodType = Literal[
@@ -305,24 +306,26 @@ class SelectorList(list[_SelectorType]):
             return typing.cast("str", el)
         return default
 
-    def getall(self) -> list[str]:
+    def getall(self) -> list[Any]:
         """
         Call the ``.get()`` method for each element in this list and return
-        their results flattened, as a list of strings.
+        their results flattened, as a list.
+
+        For HTML and XML, the results are always strings.
         """
         return [x.get() for x in self]
 
     extract = getall
 
     @typing.overload
-    def get(self, default: None = None) -> str | None:
+    def get(self, default: None = None) -> Any | None:
         pass
 
     @typing.overload
-    def get(self, default: str) -> str:
+    def get(self, default: _T) -> Any | _T:
         pass
 
-    def get(self, default: str | None = None) -> Any:
+    def get(self, default: Any = None) -> Any:
         """
         Return the result of ``.get()`` for the first element in this list.
         If the list is empty, return the default value.
@@ -907,9 +910,11 @@ class Selector:
 
     extract = get
 
-    def getall(self) -> list[str]:
+    def getall(self) -> list[Any]:
         """
-        Serialize and return the matched node in a 1-element list of strings.
+        Serialize and return the matched node in a 1-element list.
+
+        For HTML and XML, the result is always a list of strings.
         """
         return [self.get()]
 
