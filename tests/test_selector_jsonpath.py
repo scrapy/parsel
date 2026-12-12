@@ -65,6 +65,31 @@ class TestJSONPath:
         sel = Selector(text="<html><body><p>Not JSON</p></body></html>")
         assert sel.jsonpath("$.a").getall() == []
 
+    @pytest.mark.parametrize(
+        "selector",
+        [
+            Selector(text="<p>Not JSON</p>"),
+            Selector(text="<root />", type="xml"),
+            Selector(text="Not JSON", type="text"),
+        ],
+    )
+    def test_non_json_root_does_not_match(self, selector: Selector) -> None:
+        assert selector.jsonpath("$").getall() == []
+        with pytest.raises(JSONPathError):
+            selector.jsonpath("$.[")
+
+    @pytest.mark.parametrize(
+        "selector",
+        [
+            Selector(text="null", type="json"),
+            Selector(text="null", type="text"),
+            Selector(text="<script>null</script>").css("script")[0],
+        ],
+    )
+    def test_json_root_null_matches(self, selector: Selector) -> None:
+        assert len(selector.jsonpath("$")) == 1
+        assert selector.jsonpath("$")[0].root is None
+
     def test_null_value(self) -> None:
         """A JSON null is a match, unlike a missing key."""
         sel = Selector(text='{"a": null}')

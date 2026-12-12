@@ -459,11 +459,11 @@ def _is_json_document(data: Any) -> bool:
     return isinstance(data, (dict, list))
 
 
-def _load_json_or_none(text: str | None) -> Any:
+def _load_json_or_default(text: str | None, default: Any) -> Any:
     try:
         return json.loads(text)  # type: ignore[arg-type]
     except (TypeError, ValueError):
-        return None
+        return default
 
 
 class JSONPathError(ValueError):
@@ -658,13 +658,13 @@ class Selector:
             huge_tree=huge_tree,
         )
 
-    def _json_data(self) -> Any:
+    def _json_data(self, default: Any = None) -> Any:
         if isinstance(self.root, str):
-            return _load_json_or_none(self.root)
+            return _load_json_or_default(self.root, default)
         if self.type == "json":
             return self.root
         assert self.type in {"html", "xml"}  # nosec
-        return _load_json_or_none(self.root.text)
+        return _load_json_or_default(self.root.text, default)
 
     def _json_selector_list(self, values: Any, query: str) -> SelectorList[Self]:
         def make_selector(x: Any) -> Selector:  # closure function
@@ -716,9 +716,11 @@ class Selector:
 
         Requires a JSONPath package, see :ref:`jsonpath-install`.
         """
-        return self._json_selector_list(
-            _compile_jsonpath(query)(self._json_data()), query
-        )
+        find = _compile_jsonpath(query)
+        data = self._json_data(default=_NOT_SET)
+        if data is _NOT_SET:
+            return self._json_selector_list([], query)
+        return self._json_selector_list(find(data), query)
 
     def xpath(
         self,
