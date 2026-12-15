@@ -64,12 +64,10 @@ class TestSelector:
         """Simple selector tests"""
         body = "<p><input name='a'value='1'/><input name='b'value='2'/></p>"
         sel = self.sscls(text=body)
-
         xl = sel.xpath("//input")
         assert len(xl) == 2
         for x in xl:
             self.assertIsSelector(x)
-
         assert sel.xpath("//input").extract() == [
             x.extract() for x in sel.xpath("//input")
         ]
@@ -1400,7 +1398,7 @@ class SelectorBytesInput(Selector):
         self,
         text: str | None = None,
         type: str | None = None,  # noqa: A002
-        body: bytes = b"",
+        body: bytes | bytearray | None = None,
         encoding: str = "utf-8",
         namespaces: Mapping[str, str] | None = None,
         root: Any | None = _NOT_SET,
@@ -1408,7 +1406,7 @@ class SelectorBytesInput(Selector):
         _expr: str | None = None,
         huge_tree: bool = True,
     ) -> None:
-        if text:
+        if text is not None:
             body = bytes(text, encoding=encoding)
             text = None
         super().__init__(
@@ -1425,7 +1423,7 @@ class SelectorBytesInput(Selector):
 
 
 class TestSelectorBytes(TestSelector):
-    sscls = SelectorBytesInput  # type: ignore[assignment]
+    sscls = SelectorBytesInput
 
     def test_representation_slice(self) -> None:
         pass
@@ -1462,7 +1460,7 @@ class TestSelectorBytes(TestSelector):
         selector = Selector(body=body, encoding=encoding, type=type_)
         assert selector.css("b::text").get() == "oh�"
 
-    @pytest.mark.parametrize("body", [b"\x00", b"  "])
+    @pytest.mark.parametrize("body", [b"\x00", b"  ", b""])
     def test_blank_body(self, body: bytes) -> None:
         assert Selector(body=body, type="xml").get() == "<html/>"
 
@@ -1473,7 +1471,7 @@ class TestSelectorBytes(TestSelector):
 
 
 class TestExsltBytes(TestExslt):
-    sscls = SelectorBytesInput  # type: ignore[assignment]
+    sscls = SelectorBytesInput
 
 
 def test_repeated_queries_do_not_leak_memory() -> None:
