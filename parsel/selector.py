@@ -987,7 +987,7 @@ class Selector:
         if self.type == "json":
             return {}
 
-        return dict(self.root.attrib)
+        return dict(self.root.attrib.items())
 
     def __bool__(self) -> bool:
         """
