@@ -249,6 +249,10 @@ class TestCSSSelector:
         assert self.x(".cool-footer ::attr(id)") == ["foobar-div", "foobar-span"]
         assert self.x('map[name="dummymap"] ::attr(shape)') == ["circle", "default"]
 
+    @pytest.mark.parametrize("attribute", ["href", "HREF", "HrEf", '"HREF"'])
+    def test_attribute_function_case(self, attribute: str) -> None:
+        assert self.x(f"#tag-anchor::attr({attribute})") == ["http://localhost/foo"]
+
     def test_nested_selector(self) -> None:
         assert self.sel.css("p").css("b::text").extract() == ["hi", "guy"]
         assert self.sel.css("div").css("area:last-child").extract() == [
@@ -261,3 +265,20 @@ class TestCSSSelector:
 
 class TestCSSSelectorBytes(TestCSSSelector):
     sel = Selector(body=bytes(HTMLBODY, encoding="utf-8"))
+
+
+@pytest.mark.parametrize("attribute", ["data-Ü", "DATA-Ü", '"DATA-Ü"'])
+def test_html_attribute_function_non_ascii(attribute: str) -> None:
+    sel = Selector(text='<a data-Ü="MixedCase" data-ü="other">link</a>')
+    assert sel.css(f"a::attr({attribute})").get() == "MixedCase"
+    assert sel.css("a::attr(data-ü)").get() == "other"
+
+
+@pytest.mark.parametrize(
+    "translator", [GenericTranslator(), HTMLTranslator(xhtml=True)]
+)
+def test_attribute_function_case_sensitive(translator: TranslatorProtocol) -> None:
+    sel = Selector(text='<a HREF="upper" href="lower"/>', type="xml")
+    assert sel.xpath(translator.css_to_xpath("a::attr(HREF)")).get() == "upper"
+    assert sel.xpath(translator.css_to_xpath("a::attr(href)")).get() == "lower"
+    assert sel.xpath(translator.css_to_xpath("a::attr(HrEf)")).get() is None

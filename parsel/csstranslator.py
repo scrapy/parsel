@@ -5,7 +5,12 @@ from typing import Any, Protocol, Self
 
 from cssselect import GenericTranslator as OriginalGenericTranslator
 from cssselect import HTMLTranslator as OriginalHTMLTranslator
-from cssselect.parser import Element, FunctionalPseudoElement, PseudoElement
+from cssselect.parser import (
+    Element,
+    FunctionalPseudoElement,
+    PseudoElement,
+    ascii_lower,
+)
 from cssselect.xpath import ExpressionError, is_safe_name
 from cssselect.xpath import XPathExpr as OriginalXPathExpr
 
@@ -67,6 +72,8 @@ class XPathExpr(OriginalXPathExpr):
 
 # e.g. cssselect.GenericTranslator, cssselect.HTMLTranslator
 class TranslatorProtocol(Protocol):
+    lower_case_attribute_names: bool
+
     def xpath_element(self, selector: Element) -> OriginalXPathExpr: ...
 
     def css_to_xpath(self, css: str, prefix: str = ...) -> str: ...
@@ -135,14 +142,19 @@ class TranslatorMixin:
         return xpath
 
     def xpath_attr_functional_pseudo_element(
-        self, xpath: OriginalXPathExpr, function: FunctionalPseudoElement
+        self: TranslatorProtocol,
+        xpath: OriginalXPathExpr,
+        function: FunctionalPseudoElement,
     ) -> XPathExpr:
         """Support selecting attribute values using ::attr() pseudo-element"""
         if function.argument_types() not in (["STRING"], ["IDENT"]):
             raise ExpressionError(
                 f"Expected a single string or ident for ::attr(), got {function.arguments!r}"
             )
-        return XPathExpr.from_xpath(xpath, attribute=function.arguments[0].value)
+        attribute = function.arguments[0].value
+        if attribute is not None and self.lower_case_attribute_names:
+            attribute = ascii_lower(attribute)
+        return XPathExpr.from_xpath(xpath, attribute=attribute)
 
     def xpath_text_simple_pseudo_element(self, xpath: OriginalXPathExpr) -> XPathExpr:
         """Support selecting text nodes using ::text pseudo-element"""
