@@ -925,9 +925,11 @@ class Selector:
         """
         Remove all namespaces, allowing to traverse the document using
         namespace-less xpaths. See :ref:`removing-namespaces`.
-        For JSON selectors, this method does nothing.
+        For selectors without an element root, such as JSON or text
+        selectors and XPath text or scalar results, this method does
+        nothing.
         """
-        if self.type == "json":
+        if not isinstance(self.root, etree._Element):
             return
 
         for el in self.root.iter("*"):
@@ -982,9 +984,10 @@ class Selector:
     def attrib(self) -> dict[str, str]:
         """
         Return the attributes dictionary for underlying element.
-        For JSON selectors, return an empty dict.
+        For selectors without an element root, such as JSON or text
+        selectors and XPath text or scalar results, return an empty dict.
         """
-        if self.type == "json":
+        if not isinstance(self.root, etree._Element):
             return {}
 
         return dict(self.root.attrib)
