@@ -1260,12 +1260,18 @@ class TestSelector:
         assert sel.xpath("//p/@id")[0].attrib == {}
         assert sel.xpath("count(//p)")[0].attrib == {}
         assert sel.css("p::text").attrib == {}
+        sel = self.sscls(text="<r><!--c--><?pi data?></r>", type="xml")
+        assert sel.xpath("//comment()")[0].attrib == {}
+        assert sel.xpath("//processing-instruction()")[0].attrib == {}
 
     def test_remove_namespaces_non_element(self) -> None:
         self.sscls(text="hello", type="text").remove_namespaces()
         sel = self.sscls(text="<p>hi</p>")
         sel.xpath("//p/text()")[0].remove_namespaces()
         sel.xpath("count(//p)")[0].remove_namespaces()
+        sel = self.sscls(text="<r><!--c--><?pi data?></r>", type="xml")
+        sel.xpath("//comment()")[0].remove_namespaces()
+        sel.xpath("//processing-instruction()")[0].remove_namespaces()
 
 
 class TestExslt:

@@ -926,10 +926,12 @@ class Selector:
         Remove all namespaces, allowing to traverse the document using
         namespace-less xpaths. See :ref:`removing-namespaces`.
         For selectors without an element root, such as JSON or text
-        selectors and XPath text or scalar results, this method does
-        nothing.
+        selectors, XPath text or scalar results, and comment or
+        processing-instruction nodes, this method does nothing.
         """
-        if not isinstance(self.root, etree._Element):
+        if not isinstance(self.root, etree._Element) or not isinstance(
+            self.root.tag, str
+        ):
             return
 
         for el in self.root.iter("*"):
