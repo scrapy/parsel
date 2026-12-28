@@ -1499,3 +1499,15 @@ def test_repeated_queries_do_not_leak_memory() -> None:
     finally:
         tracemalloc.stop()
     assert after - before < 50_000
+
+
+def test_text_selector_xpath_and_css_with_body_and_root() -> None:
+    s_body = Selector(body=b"<p>hello</p>", type="text")
+    assert s_body.get() == "<p>hello</p>"
+    assert s_body.xpath("//p/text()").getall() == ["hello"]
+    assert s_body.css("p::text").getall() == ["hello"]
+
+    s_root = Selector(root="<p>hello</p>", type="text")
+    assert s_root.get() == "<p>hello</p>"
+    assert s_root.xpath("//p/text()").getall() == ["hello"]
+    assert s_root.css("p::text").getall() == ["hello"]
