@@ -929,9 +929,7 @@ class Selector:
         selectors, XPath text or scalar results, and comment or
         processing-instruction nodes, this method does nothing.
         """
-        if not isinstance(self.root, etree._Element) or not isinstance(
-            self.root.tag, str
-        ):
+        if not isinstance(getattr(self.root, "tag", None), str):
             return
 
         for el in self.root.iter("*"):
