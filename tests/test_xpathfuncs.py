@@ -45,6 +45,24 @@ def test_has_class_error_invalid_arg_type() -> None:
         sel.xpath("has-class(.)")
 
 
+def test_has_class_error_no_args_after_valid_call() -> None:
+    body = """
+    <p class="foo">First</p>
+    """
+    sel = Selector(text=body)
+    with pytest.raises(ValueError, match="has-class must have at least 1 argument"):
+        sel.xpath('//p[has-class("foo") and has-class()]/text()')
+
+
+def test_has_class_error_invalid_arg_type_after_valid_call() -> None:
+    body = """
+    <p class="foo">First</p>
+    """
+    sel = Selector(text=body)
+    with pytest.raises(ValueError, match="has-class arguments must be strings"):
+        sel.xpath('//p[has-class("foo") and has-class(1)]/text()')
+
+
 def test_has_class_error_invalid_unicode() -> None:
     body = """
     <p CLASS="foo">First</p>
