@@ -49,13 +49,11 @@ def has_class(context: Any, *classes: str) -> bool:
     Return True if all ``classes`` are present in element's class attr.
 
     """
-    if not context.eval_context.get("args_checked"):
-        if not classes:
-            raise ValueError("XPath error: has-class must have at least 1 argument")
-        for c in classes:
-            if not isinstance(c, str):
-                raise ValueError("XPath error: has-class arguments must be strings")  # noqa: TRY004
-        context.eval_context["args_checked"] = True
+    if not classes:
+        raise ValueError("XPath error: has-class must have at least 1 argument")
+    for c in classes:
+        if not isinstance(c, str):
+            raise ValueError("XPath error: has-class arguments must be strings")  # noqa: TRY004
 
     node_cls = context.context_node.get("class")
     if node_cls is None:
