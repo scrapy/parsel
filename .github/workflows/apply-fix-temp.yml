@@ -1,0 +1,54 @@
+name: apply-fix-temp
+
+on: push
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    if: github.ref == 'refs/heads/fix/parsel-text-selector-root'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply patch
+        shell: python
+        run: |
+          from pathlib import Path
+          p = Path("parsel/selector.py")
+          s = p.read_text()
+          old = '        else:\n            root = self._get_root(self._text or "", type_="html")\n'
+          new = '        else:\n            root = self._get_root(\n                self.root if isinstance(self.root, str) else (self._text or ""),\n                type_="html",\n            )\n'
+          assert old in s
+          p.write_text(s.replace(old, new))
+          Path("tests/test_text_selector_root.py").write_text('''from typing import Any
+
+import pytest
+
+from parsel import Selector
+
+
+@pytest.mark.parametrize(
+    "kwargs",
+    [
+        {"text": "<p>hello</p>", "type": "text"},
+        {"body": b"<p>hello</p>", "type": "text"},
+        {"root": "<p>hello</p>", "type": "text"},
+    ],
+    ids=["text", "body", "root"],
+)
+def test_text_selector_uses_root_for_xpath(kwargs: dict[str, Any]) -> None:
+    selector = Selector(**kwargs)
+    assert selector.get() == "<p>hello</p>"
+    assert selector.xpath("//p/text()").getall() == ["hello"]
+    assert selector.css("p::text").getall() == ["hello"]
+''')
+      - name: Commit patch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add parsel/selector.py tests/test_text_selector_root.py
+          if ! git diff --cached --quiet; then
+            git commit -m "Fix text Selector XPath to use root content"
+            git push
+          fi
