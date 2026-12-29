@@ -12,42 +12,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Apply patch
-        shell: python
         run: |
-          from pathlib import Path
-          p = Path("parsel/selector.py")
-          s = p.read_text()
-          old = '        else:\n            root = self._get_root(self._text or "", type_="html")\n'
-          new = '        else:\n            root = self._get_root(\n                self.root if isinstance(self.root, str) else (self._text or ""),\n                type_="html",\n            )\n'
-          assert old in s
-          p.write_text(s.replace(old, new))
-          Path("tests/test_text_selector_root.py").write_text('''from typing import Any
-
-import pytest
-
-from parsel import Selector
-
-
-@pytest.mark.parametrize(
-    "kwargs",
-    [
-        {"text": "<p>hello</p>", "type": "text"},
-        {"body": b"<p>hello</p>", "type": "text"},
-        {"root": "<p>hello</p>", "type": "text"},
-    ],
-    ids=["text", "body", "root"],
-)
-def test_text_selector_uses_root_for_xpath(kwargs: dict[str, Any]) -> None:
-    selector = Selector(**kwargs)
-    assert selector.get() == "<p>hello</p>"
-    assert selector.xpath("//p/text()").getall() == ["hello"]
-    assert selector.css("p::text").getall() == ["hello"]
-''')
+          echo 'ZGlmZiAtLWdpdCBhL3BhcnNlbC9zZWxlY3Rvci5weSBiL3BhcnNlbC9zZWxlY3Rvci5weQppbmRleCBlYTI5ZDdjLi40ODk3Yzk2IDEwMDY0NAotLS0gYS9wYXJzZWwvc2VsZWN0b3IucHkKKysrIGIvcGFyc2VsL3NlbGVjdG9yLnB5CkBAIC03ODQsNyArNzg0LDEwIEBAIGNsYXNzIFNlbGVjdG9yOgogICAgICAgICAgICAgICAgICAgICApCiAgICAgICAgICAgICAgICAgcmV0dXJuIHR5cGluZy5jYXN0KCJTZWxlY3Rvckxpc3RbU2VsZl0iLCBzZWxmLnNlbGVjdG9ybGlzdF9jbHMoW10pKQogICAgICAgICBlbHNlOgotICAgICAgICAgICAgcm9vdCA9IHNlbGYuX2dldF9yb290KHNlbGYuX3RleHQgb3IgIiIsIHR5cGVfPSJodG1sIikKKyAgICAgICAgICAgIHJvb3QgPSBzZWxmLl9nZXRfcm9vdCgKKyAgICAgICAgICAgICAgICBzZWxmLnJvb3QgaWYgaXNpbnN0YW5jZShzZWxmLnJvb3QsIHN0cikgZWxzZSAoc2VsZi5fdGV4dCBvciAiIiksCisgICAgICAgICAgICAgICAgdHlwZV89Imh0bWwiLAorICAgICAgICAgICAgKQogCiAgICAgICAgIG5zcCA9IGRpY3Qoc2VsZi5uYW1lc3BhY2VzKQogICAgICAgICBpZiBuYW1lc3BhY2VzIGlzIG5vdCBOb25lOgpkaWZmIC0tZ2l0IGEvdGVzdHMvdGVzdF90ZXh0X3NlbGVjdG9yX3Jvb3QucHkgYi90ZXN0cy90ZXN0X3RleHRfc2VsZWN0b3Jfcm9vdC5weQpuZXcgZmlsZSBtb2RlIDEwMDY0NAppbmRleCAwMDAwMDAwLi5kYWUwODAxCi0tLSAvZGV2L251bGwKKysrIGIvdGVzdHMvdGVzdF90ZXh0X3NlbGVjdG9yX3Jvb3QucHkKQEAgLTAsMCArMSwyMSBAQAorZnJvbSB0eXBpbmcgaW1wb3J0IEFueQorCitpbXBvcnQgcHl0ZXN0CisKK2Zyb20gcGFyc2VsIGltcG9ydCBTZWxlY3RvcgorCisKK0BweXRlc3QubWFyay5wYXJhbWV0cml6ZSgKKyAgICAia3dhcmdzIiwKKyAgICBbCisgICAgICAgIHsidGV4dCI6ICI8cD5oZWxsbzwvcD4iLCAidHlwZSI6ICJ0ZXh0In0sCisgICAgICAgIHsiYm9keSI6IGIiPHA+aGVsbG88L3A+IiwgInR5cGUiOiAidGV4dCJ9LAorICAgICAgICB7InJvb3QiOiAiPHA+aGVsbG88L3A+IiwgInR5cGUiOiAidGV4dCJ9LAorICAgIF0sCisgICAgaWRzPVsidGV4dCIsICJib2R5IiwgInJvb3QiXSwKKykKK2RlZiB0ZXN0X3RleHRfc2VsZWN0b3JfdXNlc19yb290X2Zvcl94cGF0aChrd2FyZ3M6IGRpY3Rbc3RyLCBBbnldKSAtPiBOb25lOgorICAgIHNlbGVjdG9yID0gU2VsZWN0b3IoKiprd2FyZ3MpCisgICAgYXNzZXJ0IHNlbGVjdG9yLmdldCgpID09ICI8cD5oZWxsbzwvcD4iCisgICAgYXNzZXJ0IHNlbGVjdG9yLnhwYXRoKCIvL3AvdGV4dCgpIikuZ2V0YWxsKCkgPT0gWyJoZWxsbyJdCisgICAgYXNzZXJ0IHNlbGVjdG9yLmNzcygicDo6dGV4dCIpLmdldGFsbCgpID09IFsiaGVsbG8iXQo=' | base64 -d | git apply
       - name: Commit patch
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add parsel/selector.py tests/test_text_selector_root.py
+          git add -A
           if ! git diff --cached --quiet; then
             git commit -m "Fix text Selector XPath to use root content"
             git push
