@@ -881,6 +881,24 @@ class TestSelector:
         sel.remove_namespaces()
         assert len(sel.xpath("//link/@type")) == 3
 
+    @pytest.mark.skipif(
+        etree.LIBXML_VERSION < (2, 14),
+        reason=f"libxml2 {etree.LIBXML_VERSION} drops these attributes, needs 2.14",
+    )
+    @pytest.mark.parametrize(
+        ("body", "expected"),
+        [
+            ('<a {x}y="1">t</a>', {"{x}y": "1"}),
+            ('<a {x="1">t</a>', {"{x": "1"}),
+        ],
+    )
+    def test_remove_namespaces_unusual_attribute_names(
+        self, body: str, expected: dict[str, str]
+    ) -> None:
+        sel = self.sscls(text=body)
+        sel.remove_namespaces()
+        assert sel.css("a").attrib == expected
+
     def test_smart_strings(self) -> None:
         """Lxml smart strings return values"""
 
