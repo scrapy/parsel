@@ -1,11 +1,16 @@
 from __future__ import annotations
 
 from functools import lru_cache
-from typing import Any, Protocol, Self
+from typing import Any, Protocol, Self, cast
 
 from cssselect import GenericTranslator as OriginalGenericTranslator
 from cssselect import HTMLTranslator as OriginalHTMLTranslator
-from cssselect.parser import Element, FunctionalPseudoElement, PseudoElement
+from cssselect.parser import (
+    Element,
+    FunctionalPseudoElement,
+    PseudoElement,
+    ascii_lower,
+)
 from cssselect.xpath import ExpressionError, is_safe_name
 from cssselect.xpath import XPathExpr as OriginalXPathExpr
 
@@ -78,6 +83,9 @@ class TranslatorMixin:
     Currently supported pseudo-elements are ``::text`` and ``::attr(ATTR_NAME)``.
     """
 
+    # Set by the cssselect translators.
+    lower_case_attribute_names: bool
+
     def __init__(self, *args: Any, **kwargs: Any):
         super().__init__(*args, **kwargs)
         self._build_cache()
@@ -142,7 +150,10 @@ class TranslatorMixin:
             raise ExpressionError(
                 f"Expected a single string or ident for ::attr(), got {function.arguments!r}"
             )
-        return XPathExpr.from_xpath(xpath, attribute=function.arguments[0].value)
+        name = cast("str", function.arguments[0].value)
+        if self.lower_case_attribute_names:
+            name = ascii_lower(name)
+        return XPathExpr.from_xpath(xpath, attribute=name)
 
     def xpath_text_simple_pseudo_element(self, xpath: OriginalXPathExpr) -> XPathExpr:
         """Support selecting text nodes using ::text pseudo-element"""

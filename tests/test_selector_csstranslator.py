@@ -215,6 +215,33 @@ def test_css2xpath() -> None:
     assert css2xpath(".some-class") == expected_xpath
 
 
+@pytest.mark.parametrize(
+    ("translator", "css", "xpath"),
+    [
+        (HTMLTranslator(), "a::attr(HREF)", "descendant-or-self::a/@href"),
+        (HTMLTranslator(), 'a::attr("Href")', "descendant-or-self::a/@href"),
+        # Only ASCII letters are lower-cased, as in the HTML parser.
+        (
+            HTMLTranslator(),
+            "a::attr(DATA-Ü)",
+            "descendant-or-self::a/attribute::*[name() = 'data-Ü']",
+        ),
+        (HTMLTranslator(xhtml=True), "a::attr(HREF)", "descendant-or-self::a/@HREF"),
+        (GenericTranslator(), "a::attr(HREF)", "descendant-or-self::a/@HREF"),
+    ],
+)
+def test_attr_function_name_case(
+    translator: TranslatorProtocol, css: str, xpath: str
+) -> None:
+    assert translator.css_to_xpath(css) == xpath
+
+
+@pytest.mark.parametrize(("type_", "expected"), [("html", "x"), ("xml", None)])
+def test_attr_function_name_case_selector(type_: str, expected: str | None) -> None:
+    sel = Selector(text='<a href="x">link</a>', type=type_)
+    assert sel.css("a::attr(HREF)").get() == expected
+
+
 def test_xpathexpr_join_wrong_type() -> None:
     expr = XPathExpr(path="foo")
     with pytest.raises(ValueError, match="can only join expressions"):
