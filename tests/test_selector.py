@@ -1147,6 +1147,20 @@ class TestSelector:
         assert selector.type == "html"
         assert selector.xpath(".").get() == '{"a": 1}'
 
+    @pytest.mark.parametrize(
+        "kwargs",
+        [
+            {"text": "<p>hello</p>"},
+            {"body": b"<p>hello</p>"},
+            {"body": "<p>hello</p>".encode("utf-16"), "encoding": "utf-16"},
+            {"root": "<p>hello</p>"},
+        ],
+    )
+    def test_text_type_queries_content(self, kwargs: dict[str, Any]) -> None:
+        selector = Selector(type="text", **kwargs)
+        assert selector.xpath("//p/text()").getall() == ["hello"]
+        assert selector.css("p::text").getall() == ["hello"]
+
     def test_html_root(self) -> None:
         root = etree.fromstring("<html/>")
         selector = self.sscls(root=root)

@@ -784,7 +784,9 @@ class Selector:
                     )
                 return typing.cast("SelectorList[Self]", self.selectorlist_cls([]))
         else:
-            root = self._get_root(self._text or "", type_="html")
+            # a "text" selector keeps the document in root, however it was built
+            text = self.root if isinstance(self.root, str) else ""
+            root = self._get_root(text, type_="html")
 
         nsp = dict(self.namespaces)
         if namespaces is not None:
