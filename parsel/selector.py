@@ -784,7 +784,11 @@ class Selector:
                     )
                 return typing.cast("SelectorList[Self]", self.selectorlist_cls([]))
         else:
-            root = self._get_root(self._text or "", type_="html")
+            root = self._get_root(
+                self.root if isinstance(self.root, str) else (self._text or ""),
+                type_="html",
+                huge_tree=self._huge_tree,
+            )
 
         nsp = dict(self.namespaces)
         if namespaces is not None:

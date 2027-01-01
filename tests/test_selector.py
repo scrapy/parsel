@@ -1499,3 +1499,31 @@ def test_repeated_queries_do_not_leak_memory() -> None:
     finally:
         tracemalloc.stop()
     assert after - before < 50_000
+
+
+def test_text_selector_body_and_root_xpath_css() -> None:
+    """Selector(type='text') queries self.root for body= and root= inputs (#410)."""
+    html_text = "<div><p>hello</p><p>world</p></div>"
+    selectors = [
+        Selector(text=html_text, type="text"),
+        Selector(body=html_text.encode("utf-8"), type="text"),
+        Selector(body=bytearray(html_text.encode("utf-8")), type="text"),
+        Selector(root=html_text, type="text"),
+    ]
+    for sel in selectors:
+        assert sel.get() == html_text
+        assert sel.xpath("//p/text()").getall() == ["hello", "world"]
+        assert sel.css("p::text").getall() == ["hello", "world"]
+        assert sel.re(r"<p>(\w+)</p>") == ["hello", "world"]
+
+    latin1_html = "<p>café</p>"
+    latin1_sel = Selector(
+        body=latin1_html.encode("latin1"), encoding="latin1", type="text"
+    )
+    assert latin1_sel.get() == latin1_html
+    assert latin1_sel.xpath("//p/text()").getall() == ["café"]
+    assert latin1_sel.css("p::text").getall() == ["café"]
+
+    empty_sel = Selector(root="", type="text")
+    assert empty_sel.xpath("//p").getall() == []
+    assert empty_sel.css("p").getall() == []
