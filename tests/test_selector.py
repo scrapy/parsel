@@ -176,6 +176,32 @@ class TestSelector:
             {"class": "item-cls", "id": "list-item-3"},
         ]
 
+    @pytest.mark.skipif(
+        etree.LIBXML_VERSION < (2, 14),
+        reason=f"libxml2 {etree.LIBXML_VERSION} drops these attributes, needs 2.14",
+    )
+    @pytest.mark.parametrize(
+        ("body", "expected"),
+        [
+            ('<a href="x" \x01b>t</a>', {"href": "x", "\x01b": ""}),
+            ('<a {x}y="1">t</a>', {"{x}y": "1"}),
+        ],
+    )
+    def test_accessing_attributes_unusual_names(
+        self, body: str, expected: dict[str, str]
+    ) -> None:
+        sel = self.sscls(text=body)
+        assert sel.css("a")[0].attrib == expected
+        assert sel.css("a").attrib == expected
+
+    def test_accessing_attributes_processing_instruction(self) -> None:
+        body = '<?xml-stylesheet type="text/css" href="style.css"?><root/>'
+        sel = self.sscls(text=body, type="xml")
+        assert sel.xpath("//processing-instruction()").attrib == {
+            "type": "text/css",
+            "href": "style.css",
+        }
+
     def test_representation_slice(self) -> None:
         body = f"<p><input name='{50 * 'b'}' value='\xa9'/></p>"
         sel = self.sscls(text=body)
@@ -854,6 +880,24 @@ class TestSelector:
         assert len(sel.xpath("//link/@type")) == 0
         sel.remove_namespaces()
         assert len(sel.xpath("//link/@type")) == 3
+
+    @pytest.mark.skipif(
+        etree.LIBXML_VERSION < (2, 14),
+        reason=f"libxml2 {etree.LIBXML_VERSION} drops these attributes, needs 2.14",
+    )
+    @pytest.mark.parametrize(
+        ("body", "expected"),
+        [
+            ('<a {x}y="1">t</a>', {"{x}y": "1"}),
+            ('<a {x="1">t</a>', {"{x": "1"}),
+        ],
+    )
+    def test_remove_namespaces_unusual_attribute_names(
+        self, body: str, expected: dict[str, str]
+    ) -> None:
+        sel = self.sscls(text=body)
+        sel.remove_namespaces()
+        assert sel.css("a").attrib == expected
 
     def test_smart_strings(self) -> None:
         """Lxml smart strings return values"""

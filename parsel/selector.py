@@ -936,7 +936,13 @@ class Selector:
             # loop on element attributes also
             for an in el.attrib:
                 if an.startswith("{"):
-                    el.attrib[an.split("}", 1)[1]] = el.attrib.pop(an)
+                    try:
+                        value = el.attrib.pop(an)
+                    except (KeyError, ValueError):
+                        # HTML attribute names can start with "{" without
+                        # having a namespace, and lxml cannot look those up.
+                        continue
+                    el.attrib[an.split("}", 1)[1]] = value
         # remove namespace declarations
         etree.cleanup_namespaces(self.root)
 
@@ -987,7 +993,7 @@ class Selector:
         if self.type == "json":
             return {}
 
-        return dict(self.root.attrib)
+        return dict(self.root.attrib.items())
 
     def __bool__(self) -> bool:
         """
