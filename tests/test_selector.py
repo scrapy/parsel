@@ -1253,6 +1253,20 @@ class TestSelector:
         sel = self.sscls(text='{"key": "value"}', type="json")
         assert sel.attrib == {}
 
+    @pytest.mark.parametrize(
+        "kwargs",
+        [
+            {"text": "<p>hello</p>"},
+            {"body": b"<p>hello</p>"},
+            {"root": "<p>hello</p>"},
+        ],
+    )
+    def test_text_type_xpath_and_css_use_root(self, kwargs: dict[str, Any]) -> None:
+        sel = self.sscls(type="text", **kwargs)
+        assert sel.get() == "<p>hello</p>"
+        assert sel.xpath("//p/text()").getall() == ["hello"]
+        assert sel.css("p::text").getall() == ["hello"]
+
 
 class TestExslt:
     sscls = Selector
